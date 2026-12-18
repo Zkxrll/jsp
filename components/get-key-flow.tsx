@@ -9,14 +9,32 @@ import { siteConfig } from "@/lib/config";
 import { track } from "@/lib/analytics";
 
 /**
- * Open either Discord invite, then continue to the key system.
- * Opening an invite is tracked; actual server membership is not verified.
+ * Both Discord invites must be opened before the preparation countdown starts.
+ * This is a client-side flow and does not verify actual server membership.
  */
 export function GetKeyFlow() {
-  const [discordOpened, setDiscordOpened] = useState(false);
+  const [zkxDiscordOpened, setZkxDiscordOpened] = useState(false);
+  const [secondDiscordOpened, setSecondDiscordOpened] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [ready, setReady] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const bothDiscordsOpened = zkxDiscordOpened && secondDiscordOpened;
 
-  // Reset the loading state if the browser restores this page from its back/forward cache.
+  // Once both invites have been opened, show a short preparation animation.
+  useEffect(() => {
+    if (!bothDiscordsOpened || ready) return;
+
+    setPreparing(true);
+    const delay = 10000 + Math.floor(Math.random() * 5001);
+    const timeout = window.setTimeout(() => {
+      setPreparing(false);
+      setReady(true);
+    }, delay);
+
+    return () => window.clearTimeout(timeout);
+  }, [bothDiscordsOpened, ready]);
+
+  // Reset the redirect loading state if the browser restores this page from its back/forward cache.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) setLeaving(false);
@@ -25,13 +43,22 @@ export function GetKeyFlow() {
     return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
 
-  const openDiscord = () => {
-    if (!discordOpened) track({ name: "get_key_discord_opened" });
-    setDiscordOpened(true);
+  const openZkxDiscord = () => {
+    if (!zkxDiscordOpened && !secondDiscordOpened) {
+      track({ name: "get_key_discord_opened" });
+    }
+    setZkxDiscordOpened(true);
+  };
+
+  const openSecondDiscord = () => {
+    if (!zkxDiscordOpened && !secondDiscordOpened) {
+      track({ name: "get_key_discord_opened" });
+    }
+    setSecondDiscordOpened(true);
   };
 
   const continueToKey = () => {
-    if (!discordOpened || leaving) return;
+    if (!ready || leaving) return;
     setLeaving(true);
     track({ name: "get_key_redirected", props: { destination: siteConfig.keySystemUrl } });
     window.location.href = siteConfig.keySystemUrl;
@@ -43,8 +70,8 @@ export function GetKeyFlow() {
         <p className="label label-accent">Access</p>
         <h1 className="section-title mt-3">Get your key.</h1>
         <p className="lede mt-4">
-          Open either Discord server, join, then return here and continue to the key
-          system. It issues your key; paste it into the script when it asks.
+          Open both Discord servers in a new tab. Once both invites have been opened,
+          the key system will prepare automatically before you can continue.
         </p>
 
         <ol className="mt-8 grid gap-3">
@@ -53,19 +80,19 @@ export function GetKeyFlow() {
               href={siteConfig.links.discord}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={openDiscord}
-              data-done={discordOpened}
+              onClick={openZkxDiscord}
+              data-done={zkxDiscordOpened}
               className="step"
             >
-              <span className="step-badge" data-done={discordOpened}>
-                {discordOpened ? <CheckIcon /> : <DiscordGlyph />}
+              <span className="step-badge" data-done={zkxDiscordOpened}>
+                {zkxDiscordOpened ? <CheckIcon /> : <DiscordGlyph />}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-ink">
                   Open the Zkx Hub Discord
                 </span>
                 <span className="mt-1 block text-sm text-ink-muted">
-                  {discordOpened ? "Invite opened. Join, then come back here." : "Opens in a new tab"}
+                  {zkxDiscordOpened ? "Invite opened" : "Opens in a new tab"}
                 </span>
               </span>
               <ArrowUpRightIcon className="h-4 w-4 shrink-0 text-ink-muted" />
@@ -77,19 +104,19 @@ export function GetKeyFlow() {
               href={siteConfig.links.discordSecondary}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={openDiscord}
-              data-done={discordOpened}
+              onClick={openSecondDiscord}
+              data-done={secondDiscordOpened}
               className="step"
             >
-              <span className="step-badge" data-done={discordOpened}>
-                {discordOpened ? <CheckIcon /> : <DiscordGlyph />}
+              <span className="step-badge" data-done={secondDiscordOpened}>
+                {secondDiscordOpened ? <CheckIcon /> : <DiscordGlyph />}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-ink">
                   Open the second Discord server
                 </span>
                 <span className="mt-1 block text-sm text-ink-muted">
-                  Opens in a new tab
+                  {secondDiscordOpened ? "Invite opened" : "Opens in a new tab"}
                 </span>
               </span>
               <ArrowUpRightIcon className="h-4 w-4 shrink-0 text-ink-muted" />
@@ -100,8 +127,8 @@ export function GetKeyFlow() {
             <button
               type="button"
               onClick={continueToKey}
-              disabled={!discordOpened || leaving}
-              aria-busy={leaving}
+              disabled={!ready || leaving}
+              aria-busy={preparing || leaving}
               className="btn btn-primary btn-lg w-full"
             >
               {leaving ? (
@@ -109,10 +136,20 @@ export function GetKeyFlow() {
                   <Spinner />
                   Opening key system
                 </>
-              ) : discordOpened ? (
+              ) : preparing ? (
+                <>
+                  <Spinner />
+                  Preparing key system...
+                </>
+              ) : ready ? (
                 "Continue to key system"
+              ) : bothDiscordsOpened ? (
+                <>
+                  <Spinner />
+                  Preparing key system...
+                </>
               ) : (
-                "Open a Discord server first"
+                "Open both Discord servers first"
               )}
             </button>
           </li>
