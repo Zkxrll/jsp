@@ -9,8 +9,8 @@ import { siteConfig } from "@/lib/config";
 import { track } from "@/lib/analytics";
 
 /**
- * The original two-step flow: open the Discord invite, then continue.
- * Opening the invite is tracked; actual server membership is not verified.
+ * Open either Discord invite, then continue to the key system.
+ * Opening an invite is tracked; actual server membership is not verified.
  */
 export function GetKeyFlow() {
   const [discordOpened, setDiscordOpened] = useState(false);
@@ -43,7 +43,7 @@ export function GetKeyFlow() {
         <p className="label label-accent">Access</p>
         <h1 className="section-title mt-3">Get your key.</h1>
         <p className="lede mt-4">
-          Open the Zkx Hub Discord, join the server, then return here and continue to the key
+          Open either Discord server, join, then return here and continue to the key
           system. It issues your key; paste it into the script when it asks.
         </p>
 
@@ -65,7 +65,31 @@ export function GetKeyFlow() {
                   Open the Zkx Hub Discord
                 </span>
                 <span className="mt-1 block text-sm text-ink-muted">
-                  {discordOpened ? "Opened in a new tab. Join, then come back here." : "Opens in a new tab"}
+                  {discordOpened ? "Invite opened. Join, then come back here." : "Opens in a new tab"}
+                </span>
+              </span>
+              <ArrowUpRightIcon className="h-4 w-4 shrink-0 text-ink-muted" />
+            </a>
+          </li>
+
+          <li>
+            <a
+              href={siteConfig.links.discordSecondary}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={openDiscord}
+              data-done={discordOpened}
+              className="step"
+            >
+              <span className="step-badge" data-done={discordOpened}>
+                {discordOpened ? <CheckIcon /> : <DiscordGlyph />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-ink">
+                  Open the second Discord server
+                </span>
+                <span className="mt-1 block text-sm text-ink-muted">
+                  Opens in a new tab
                 </span>
               </span>
               <ArrowUpRightIcon className="h-4 w-4 shrink-0 text-ink-muted" />
@@ -88,7 +112,7 @@ export function GetKeyFlow() {
               ) : discordOpened ? (
                 "Continue to key system"
               ) : (
-                "Open the Discord first"
+                "Open a Discord server first"
               )}
             </button>
           </li>
