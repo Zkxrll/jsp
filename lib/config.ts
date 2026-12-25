@@ -23,7 +23,6 @@ export const siteConfig = {
     discord:
       process.env.NEXT_PUBLIC_DISCORD_URL ??
       "https://discord.com/invite/bxu2WMjNjN",
-    discordSecondary: "https://discord.gg/WmUaQJkNy",
     docs:
       process.env.NEXT_PUBLIC_DOCS_URL ??
       "",
